@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>welcome range — Antigravity</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Dancing+Script:wght@500;600&family=Inter:wght@400;500&family=Sacramento&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg-black: #000000;
+      --font-script: 'Sacramento', 'Segoe Script', 'Freestyle Script', 'Snell Roundhand', cursive;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-black);
+      color: #ffffff;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .stage {
+      position: fixed;
+      inset: 0;
+      background: #000000;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+
+    .ambient-halo {
+      position: fixed;
+      width: min(520px, 84vw);
+      height: min(520px, 84vw);
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 48% 30%, rgba(255, 228, 50, 0.14) 0%, transparent 48%),
+        radial-gradient(circle at 65% 42%, rgba(252, 65, 61, 0.12) 0%, transparent 48%),
+        radial-gradient(circle at 32% 54%, rgba(0, 185, 92, 0.12) 0%, transparent 50%),
+        radial-gradient(circle at 50% 70%, rgba(49, 134, 255, 0.2) 0%, transparent 58%);
+      opacity: 0;
+      transform: translateZ(0) scale3d(0.86, 0.86, 1);
+      pointer-events: none;
+      transition:
+        opacity 1.4s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 1.6s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
+    }
+
+    .stage.is-logo .ambient-halo {
+      opacity: 1;
+      transform: translateZ(0) scale3d(1, 1, 1);
+    }
+
+    .welcome-wrap {
+      position: relative;
+      z-index: 2;
+      display: inline-grid;
+      place-items: center;
+      overflow: hidden;
+      padding: 0.28em 0.42em;
+      pointer-events: none;
+    }
+
+    .welcome-script {
+      font-family: var(--font-script);
+      font-size: clamp(3.6rem, 10.2vw, 8rem);
+      font-weight: 400;
+      line-height: 1.32;
+      letter-spacing: 0.015em;
+      white-space: nowrap;
+      padding: 0.14em 0.26em;
+      background: linear-gradient(
+        90deg,
+        #ff3b9a 0%,
+        #ff6b4a 20%,
+        #ffd038 42%,
+        #34d399 64%,
+        #38bdf8 83%,
+        #6366f1 100%
+      );
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      transform: translate3d(0, 5px, 0) scale3d(0.985, 0.985, 1);
+      transition: transform 2s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    .stage.is-reveal .welcome-script {
+      transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+    }
+
+    .welcome-script.font-sacramento {
+      --font-script: 'Sacramento', 'Segoe Script', 'Snell Roundhand', cursive;
+    }
+
+    .welcome-script.font-alex {
+      --font-script: 'Alex Brush', 'Segoe Script', 'Snell Roundhand', cursive;
+    }
+
+    .welcome-script.font-dancing {
+      --font-script: 'Dancing Script', 'Segoe Script', cursive;
+    }
+
+    .curtain-reveal {
+      position: absolute;
+      inset: -4% -24%;
+      background: linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, #000000 18%, #000000 100%);
+      transform: translate3d(0%, 0, 0);
+      will-change: transform;
+      pointer-events: none;
+    }
+
+    .stage.is-reveal .curtain-reveal {
+      transform: translate3d(100%, 0, 0);
+      transition: transform 2s cubic-bezier(0.37, 0, 0.63, 1);
+    }
+
+    .curtain-erase {
+      position: absolute;
+      inset: -4% -24%;
+      background: linear-gradient(90deg, #000000 0%, #000000 82%, rgba(0, 0, 0, 0) 100%);
+      transform: translate3d(-100%, 0, 0);
+      will-change: transform;
+      pointer-events: none;
+    }
+
+    .stage.is-erase .curtain-erase {
+      transform: translate3d(0%, 0, 0);
+      transition: transform 1.05s cubic-bezier(0.45, 0, 0.55, 1);
+    }
+
+    .logo-wrap {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateZ(0) scale3d(0.91, 0.91, 1);
+      transition:
+        opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 1.5s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
+    }
+
+    .stage.is-logo .logo-wrap {
+      opacity: 1;
+      transform: translateZ(0) scale3d(1, 1, 1);
+    }
+
+    .logo-float {
+      position: relative;
+      display: grid;
+      place-items: center;
+    }
+
+    .stage.is-idle .logo-float {
+      animation: gentleFloat 5s ease-in-out infinite;
+    }
+
+    .ag-svg {
+      width: clamp(148px, 21vw, 198px);
+      height: clamp(148px, 21vw, 198px);
+      overflow: visible;
+    }
+
+    .ag-outline {
+      fill: none;
+      stroke-width: 0.42;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 82;
+      stroke-dashoffset: 82;
+      opacity: 0.95;
+      transition:
+        stroke-dashoffset 1.3s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.75s ease 0.9s;
+      will-change: stroke-dashoffset, opacity;
+    }
+
+    .stage.is-logo .ag-outline {
+      stroke-dashoffset: 0;
+    }
+
+    .stage.is-idle .ag-outline {
+      opacity: 0;
+    }
+
+    .ag-brand-group {
+      opacity: 0;
+      transition: opacity 1.05s cubic-bezier(0.22, 1, 0.36, 1) 0.45s;
+      will-change: opacity;
+    }
+
+    .stage.is-logo .ag-brand-group {
+      opacity: 1;
+    }
+
+    .portal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 4;
+      background: #0b0d13;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      clip-path: circle(0% at 50% 50%);
+      transition:
+        opacity 0.55s ease,
+        clip-path 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .stage.is-portal .portal-backdrop {
+      opacity: 1;
+      clip-path: circle(120% at 50% 50%);
+    }
+
+    .portal-inner {
+      text-align: center;
+      color: rgba(248, 250, 252, 0.9);
+    }
+
+    .portal-inner h2 {
+      font-size: clamp(1.2rem, 2.5vw, 1.75rem);
+      font-weight: 500;
+      letter-spacing: -0.01em;
+    }
+
+    .portal-inner p {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: rgba(148, 163, 184, 0.65);
+    }
+
+    .controls {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(16, 17, 22, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      opacity: 0.22;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .controls:hover,
+    .controls:focus-within {
+      opacity: 1;
+    }
+
+    .controls.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-50%) translateY(14px);
+    }
+
+    .btn,
+    .sel,
+    .txt-input {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f1f5f9;
+      font-size: 12px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      outline: none;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn,
+    .sel {
+      cursor: pointer;
+    }
+
+    .txt-input {
+      width: 140px;
+      user-select: text;
+    }
+
+    .txt-input:focus {
+      border-color: rgba(56, 189, 248, 0.65);
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .btn:hover,
+    .sel:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .sel option {
+      background: #111318;
+      color: #f8fafc;
+    }
+
+    @keyframes gentleFloat {
+      0%, 100% {
+        transform: translate3d(0, 0, 0);
+      }
+      50% {
+        transform: translate3d(0, -6px, 0);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main id="stage" class="stage">
+    <div class="ambient-halo"></div>
+
+    <div class="welcome-wrap">
+      <h1 id="welcome-script" class="welcome-script font-sacramento">welcome range</h1>
+      <div class="curtain-reveal"></div>
+      <div class="curtain-erase"></div>
+    </div>
+
+    <div class="logo-wrap">
+      <div class="logo-float">
+        <svg class="ag-svg" viewBox="-2 -2 28 28" xmlns="http://www.w3.org/2000/svg" aria-label="Google Antigravity Logo">
+          <defs>
+            <clipPath id="agClip">
+              <path d="M21.751 22.607c1.34 1.005 3.35.335 1.508-1.508C17.73 15.74 18.904 1 12.037 1 5.17 1 6.342 15.74.815 21.1c-2.01 2.009.167 2.511 1.507 1.506 5.192-3.517 4.857-9.714 9.715-9.714 4.857 0 4.522 6.197 9.714 9.715z" />
+            </clipPath>
+
+            <radialGradient id="agGreenZone" cx="24%" cy="49%" r="44%">
+              <stop offset="0%" stop-color="#00C864" stop-opacity="1" />
+              <stop offset="52%" stop-color="#00B95C" stop-opacity="0.88" />
+              <stop offset="100%" stop-color="#00B95C" stop-opacity="0" />
+            </radialGradient>
+
+            <radialGradient id="agRedZone" cx="72%" cy="29%" r="42%">
+              <stop offset="0%" stop-color="#FC413D" stop-opacity="1" />
+              <stop offset="50%" stop-color="#FA4438" stop-opacity="0.86" />
+              <stop offset="100%" stop-color="#FC413D" stop-opacity="0" />
+            </radialGradient>
+
+            <radialGradient id="agYellowZone" cx="46%" cy="10%" r="36%">
+              <stop offset="0%" stop-color="#FFE432" stop-opacity="1" />
+              <stop offset="48%" stop-color="#FFD426" stop-opacity="0.92" />
+              <stop offset="100%" stop-color="#FFE432" stop-opacity="0" />
+            </radialGradient>
+
+            <radialGradient id="agBlueAnchor" cx="52%" cy="86%" r="54%">
+              <stop offset="0%" stop-color="#2D7EFF" stop-opacity="0.95" />
+              <stop offset="58%" stop-color="#3186FF" stop-opacity="0.45" />
+              <stop offset="100%" stop-color="#3186FF" stop-opacity="0" />
+            </radialGradient>
+
+            <linearGradient id="agTopSheen" x1="12" y1="1" x2="12" y2="14" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22" />
+              <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+            </linearGradient>
+
+            <linearGradient id="agOutlineGrad" x1="2" y1="22" x2="20" y2="2" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#3186FF" />
+              <stop offset="32%" stop-color="#00B95C" />
+              <stop offset="62%" stop-color="#FFE432" />
+              <stop offset="84%" stop-color="#FC413D" />
+              <stop offset="100%" stop-color="#3186FF" />
+            </linearGradient>
+
+            <linearGradient id="agMonoGrad" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FFFFFF" />
+              <stop offset="100%" stop-color="#CBD5E1" />
+            </linearGradient>
+          </defs>
+
+          <g id="ag-brand-group" class="ag-brand-group" clip-path="url(#agClip)">
+            <rect id="ag-base-fill" x="-2" y="-2" width="28" height="28" fill="#3186FF" />
+            <g id="ag-color-zones">
+              <rect x="-2" y="-2" width="28" height="28" fill="url(#agGreenZone)" />
+              <rect x="-2" y="-2" width="28" height="28" fill="url(#agRedZone)" />
+              <rect x="-2" y="-2" width="28" height="28" fill="url(#agYellowZone)" />
+              <rect x="-2" y="-2" width="28" height="28" fill="url(#agBlueAnchor)" />
+              <rect x="-2" y="-2" width="28" height="28" fill="url(#agTopSheen)" />
+            </g>
+          </g>
+
+          <path
+            id="ag-outline"
+            class="ag-outline"
+            d="M21.751 22.607c1.34 1.005 3.35.335 1.508-1.508C17.73 15.74 18.904 1 12.037 1 5.17 1 6.342 15.74.815 21.1c-2.01 2.009.167 2.511 1.507 1.506 5.192-3.517 4.857-9.714 9.715-9.714 4.857 0 4.522 6.197 9.714 9.715z"
+            stroke="url(#agOutlineGrad)"
+          />
+        </svg>
+      </div>
+    </div>
+
+    <div class="portal-backdrop">
+      <div class="portal-inner">
+        <h2>Hey there, what should we build today?</h2>
+        <p id="portal-sub">welcome range · Antigravity Ready</p>
+      </div>
+    </div>
+  </main>
+
+  <div id="controls" class="controls">
+    <input id="text-input" class="txt-input" type="text" value="welcome range" aria-label="自定义欢迎文字" placeholder="welcome ..." />
+    <button id="replay-btn" class="btn">↻ 重播</button>
+    <select id="font-select" class="sel" aria-label="手写字体">
+      <option value="font-sacramento" selected>手写体：Sacramento</option>
+      <option value="font-alex">手写体：Alex Brush</option>
+      <option value="font-dancing">手写体：Dancing Script</option>
+    </select>
+    <select id="style-select" class="sel" aria-label="图标色彩">
+      <option value="color" selected>图标：官方四色渐层</option>
+      <option value="mono">图标：极简纯白</option>
+    </select>
+    <select id="end-select" class="sel" aria-label="收尾模式">
+      <option value="logo" selected>收尾：反重力模型标</option>
+      <option value="portal">收尾：进入工作区</option>
+    </select>
+    <button id="hide-btn" class="btn" title="按 H 隐藏/显示">隐藏 (H)</button>
+  </div>
+
+  <script>
+    (() => {
+      const stage = document.getElementById('stage');
+      const welcomeScript = document.getElementById('welcome-script');
+      const portalSub = document.getElementById('portal-sub');
+      const textInput = document.getElementById('text-input');
+      const controls = document.getElementById('controls');
+      const replayBtn = document.getElementById('replay-btn');
+      const fontSelect = document.getElementById('font-select');
+      const styleSelect = document.getElementById('style-select');
+      const endSelect = document.getElementById('end-select');
+      const hideBtn = document.getElementById('hide-btn');
+      const agBaseFill = document.getElementById('ag-base-fill');
+      const agColorZones = document.getElementById('ag-color-zones');
+      const agOutline = document.getElementById('ag-outline');
+
+      let timers = [];
+
+      const params = new URLSearchParams(window.location.search);
+      const initialText = params.get('text');
+      if (initialText && initialText.trim()) {
+        textInput.value = initialText.trim();
+        welcomeScript.textContent = initialText.trim();
+        portalSub.textContent = `${initialText.trim()} · Antigravity Ready`;
+      }
+
+      function applyCustomText() {
+        const val = textInput.value.trim() || 'welcome range';
+        welcomeScript.textContent = val;
+        portalSub.textContent = `${val} · Antigravity Ready`;
+      }
+
+      function playBoot() {
+        applyCustomText();
+        timers.forEach(clearTimeout);
+        timers = [];
+
+        stage.classList.remove('is-reveal', 'is-erase', 'is-logo', 'is-idle', 'is-portal');
+        void stage.offsetWidth;
+
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            stage.classList.add('is-reveal');
+          });
+        });
+
+        timers.push(setTimeout(() => stage.classList.add('is-erase'), 2500));
+        timers.push(setTimeout(() => stage.classList.add('is-logo'), 3050));
+        timers.push(setTimeout(() => {
+          stage.classList.add('is-idle');
+          if (endSelect.value === 'portal') {
+            timers.push(setTimeout(() => stage.classList.add('is-portal'), 800));
+          }
+        }, 4450));
+      }
+
+      textInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          playBoot();
+        }
+      });
+
+      replayBtn.addEventListener('click', playBoot);
+
+      fontSelect.addEventListener('change', (e) => {
+        welcomeScript.classList.remove('font-sacramento', 'font-alex', 'font-dancing');
+        welcomeScript.classList.add(e.target.value);
+      });
+
+      styleSelect.addEventListener('change', (e) => {
+        const mono = e.target.value === 'mono';
+        agColorZones.style.display = mono ? 'none' : 'block';
+        agBaseFill.setAttribute('fill', mono ? 'url(#agMonoGrad)' : '#3186FF');
+        agOutline.setAttribute('stroke', mono ? '#FFFFFF' : 'url(#agOutlineGrad)');
+      });
+
+      endSelect.addEventListener('change', () => {
+        if (endSelect.value === 'logo') {
+          stage.classList.remove('is-portal');
+        } else if (stage.classList.contains('is-idle')) {
+          stage.classList.add('is-portal');
+        }
+      });
+
+      function toggleHud() {
+        controls.classList.toggle('is-hidden');
+      }
+
+      hideBtn.addEventListener('click', toggleHud);
+      window.addEventListener('keydown', (e) => {
+        if (document.activeElement === textInput) return;
+        if (e.key.toLowerCase() === 'h') toggleHud();
+        if (e.key === ' ') {
+          e.preventDefault();
+          playBoot();
+        }
+      });
+
+      playBoot();
+    })();
+  </script>
+</body>
+</html>

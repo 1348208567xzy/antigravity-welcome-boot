@@ -1,0 +1,12 @@
+# Local overrides & personal shortcut backups
+config.local.ini
+*.bak
+*.lnk
+
+# Compiled executable (build locally with build.bat / setup.ps1, or attach to Releases)
+*.exe
+*.pdb
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db

@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Antigravity</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000000;
+      color: #ffffff;
+      user-select: none;
+      cursor: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .stage {
+      position: fixed;
+      inset: 0;
+      background: #000000;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      opacity: 1;
+      transition: opacity 0.38s cubic-bezier(0.4, 0, 0.2, 1);
+      will-change: opacity;
+    }
+
+    .stage.is-closing {
+      opacity: 0;
+    }
+
+    /* Zero-blur-filter radial halo (pure gradient stops = 0 GPU shader cost) */
+    .ambient-halo {
+      position: fixed;
+      width: min(520px, 84vw);
+      height: min(520px, 84vw);
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 48% 30%, rgba(255, 228, 50, 0.14) 0%, transparent 48%),
+        radial-gradient(circle at 65% 42%, rgba(252, 65, 61, 0.12) 0%, transparent 48%),
+        radial-gradient(circle at 32% 54%, rgba(0, 185, 92, 0.12) 0%, transparent 50%),
+        radial-gradient(circle at 50% 70%, rgba(49, 134, 255, 0.2) 0%, transparent 58%);
+      opacity: 0;
+      transform: translateZ(0) scale3d(0.86, 0.86, 1);
+      pointer-events: none;
+      transition:
+        opacity 1.3s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 1.5s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
+    }
+
+    .stage.is-logo .ambient-halo {
+      opacity: 1;
+      transform: translateZ(0) scale3d(1, 1, 1);
+    }
+
+    /* Phase 1: Pure GPU-composited rainbow script reveal & erase via translate3d curtains */
+    .welcome-wrap {
+      position: relative;
+      z-index: 2;
+      display: inline-grid;
+      place-items: center;
+      overflow: hidden;
+      padding: 0.28em 0.42em;
+      pointer-events: none;
+    }
+
+    .welcome-script {
+      font-family: 'Segoe Script', 'Freestyle Script', 'Brush Script MT', 'Snell Roundhand', cursive;
+      font-size: clamp(3.4rem, 9.2vw, 7.2rem);
+      font-weight: 400;
+      line-height: 1.32;
+      letter-spacing: 0.015em;
+      white-space: nowrap;
+      padding: 0.14em 0.26em;
+      background: linear-gradient(
+        90deg,
+        #ff3b9a 0%,
+        #ff6b4a 20%,
+        #ffd038 42%,
+        #34d399 64%,
+        #38bdf8 83%,
+        #6366f1 100%
+      );
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      transform: translate3d(0, 4px, 0) scale3d(0.985, 0.985, 1);
+      transition: transform 1.8s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    .stage.is-reveal .welcome-script {
+      transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+    }
+
+    /* GPU black curtain 1: slides right to unveil text smoothly left-to-right */
+    .curtain-reveal {
+      position: absolute;
+      inset: -4% -24%;
+      background: linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, #000000 18%, #000000 100%);
+      transform: translate3d(0%, 0, 0);
+      will-change: transform;
+      pointer-events: none;
+    }
+
+    .stage.is-reveal .curtain-reveal {
+      transform: translate3d(100%, 0, 0);
+      transition: transform 1.65s cubic-bezier(0.37, 0, 0.63, 1);
+    }
+
+    /* GPU black curtain 2: slides right from offscreen-left to wipe text cleanly */
+    .curtain-erase {
+      position: absolute;
+      inset: -4% -24%;
+      background: linear-gradient(90deg, #000000 0%, #000000 82%, rgba(0, 0, 0, 0) 100%);
+      transform: translate3d(-100%, 0, 0);
+      will-change: transform;
+      pointer-events: none;
+    }
+
+    .stage.is-erase .curtain-erase {
+      transform: translate3d(0%, 0, 0);
+      transition: transform 0.95s cubic-bezier(0.45, 0, 0.55, 1);
+    }
+
+    /* Phase 2: Exact Official Google Antigravity Logo */
+    .logo-wrap {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateZ(0) scale3d(0.91, 0.91, 1);
+      transition:
+        opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 1.35s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
+    }
+
+    .stage.is-logo .logo-wrap {
+      opacity: 1;
+      transform: translateZ(0) scale3d(1, 1, 1);
+    }
+
+    .ag-svg {
+      width: clamp(148px, 21vw, 198px);
+      height: clamp(148px, 21vw, 198px);
+      overflow: visible;
+    }
+
+    .ag-outline {
+      fill: none;
+      stroke-width: 0.42;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 82;
+      stroke-dashoffset: 82;
+      opacity: 0.95;
+      transition:
+        stroke-dashoffset 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.65s ease 0.8s;
+      will-change: stroke-dashoffset, opacity;
+    }
+
+    .stage.is-logo .ag-outline {
+      stroke-dashoffset: 0;
+    }
+
+    .stage.is-idle .ag-outline {
+      opacity: 0;
+    }
+
+    .ag-brand-group {
+      opacity: 0;
+      transition: opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.38s;
+      will-change: opacity;
+    }
+
+    .stage.is-logo .ag-brand-group {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <main id="stage" class="stage">
+    <div class="ambient-halo"></div>
+
+    <div class="welcome-wrap">
+      <h1 class="welcome-script">welcome range</h1>
+      <div class="curtain-reveal"></div>
+      <div class="curtain-erase"></div>
+    </div>
+
+    <div class="logo-wrap">
+      <svg class="ag-svg" viewBox="-2 -2 28 28" xmlns="http://www.w3.org/2000/svg" aria-label="Google Antigravity Logo">
+        <defs>
+          <clipPath id="agClip">
+            <path d="M21.751 22.607c1.34 1.005 3.35.335 1.508-1.508C17.73 15.74 18.904 1 12.037 1 5.17 1 6.342 15.74.815 21.1c-2.01 2.009.167 2.511 1.507 1.506 5.192-3.517 4.857-9.714 9.715-9.714 4.857 0 4.522 6.197 9.714 9.715z" />
+          </clipPath>
+
+          <radialGradient id="agGreenZone" cx="24%" cy="49%" r="44%">
+            <stop offset="0%" stop-color="#00C864" stop-opacity="1" />
+            <stop offset="52%" stop-color="#00B95C" stop-opacity="0.88" />
+            <stop offset="100%" stop-color="#00B95C" stop-opacity="0" />
+          </radialGradient>
+
+          <radialGradient id="agRedZone" cx="72%" cy="29%" r="42%">
+            <stop offset="0%" stop-color="#FC413D" stop-opacity="1" />
+            <stop offset="50%" stop-color="#FA4438" stop-opacity="0.86" />
+            <stop offset="100%" stop-color="#FC413D" stop-opacity="0" />
+          </radialGradient>
+
+          <radialGradient id="agYellowZone" cx="46%" cy="10%" r="36%">
+            <stop offset="0%" stop-color="#FFE432" stop-opacity="1" />
+            <stop offset="48%" stop-color="#FFD426" stop-opacity="0.92" />
+            <stop offset="100%" stop-color="#FFE432" stop-opacity="0" />
+          </radialGradient>
+
+          <radialGradient id="agBlueAnchor" cx="52%" cy="86%" r="54%">
+            <stop offset="0%" stop-color="#2D7EFF" stop-opacity="0.95" />
+            <stop offset="58%" stop-color="#3186FF" stop-opacity="0.45" />
+            <stop offset="100%" stop-color="#3186FF" stop-opacity="0" />
+          </radialGradient>
+
+          <linearGradient id="agTopSheen" x1="12" y1="1" x2="12" y2="14" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22" />
+            <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+          </linearGradient>
+
+          <linearGradient id="agOutlineGrad" x1="2" y1="22" x2="20" y2="2" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#3186FF" />
+            <stop offset="32%" stop-color="#00B95C" />
+            <stop offset="62%" stop-color="#FFE432" />
+            <stop offset="84%" stop-color="#FC413D" />
+            <stop offset="100%" stop-color="#3186FF" />
+          </linearGradient>
+        </defs>
+
+        <g class="ag-brand-group" clip-path="url(#agClip)">
+          <rect x="-2" y="-2" width="28" height="28" fill="#3186FF" />
+          <rect x="-2" y="-2" width="28" height="28" fill="url(#agGreenZone)" />
+          <rect x="-2" y="-2" width="28" height="28" fill="url(#agRedZone)" />
+          <rect x="-2" y="-2" width="28" height="28" fill="url(#agYellowZone)" />
+          <rect x="-2" y="-2" width="28" height="28" fill="url(#agBlueAnchor)" />
+          <rect x="-2" y="-2" width="28" height="28" fill="url(#agTopSheen)" />
+        </g>
+
+        <path
+          class="ag-outline"
+          d="M21.751 22.607c1.34 1.005 3.35.335 1.508-1.508C17.73 15.74 18.904 1 12.037 1 5.17 1 6.342 15.74.815 21.1c-2.01 2.009.167 2.511 1.507 1.506 5.192-3.517 4.857-9.714 9.715-9.714 4.857 0 4.522 6.197 9.714 9.715z"
+          stroke="url(#agOutlineGrad)"
+        />
+      </svg>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const stage = document.getElementById('stage');
+      let finished = false;
+
+      function finishSplash() {
+        if (finished) return;
+        finished = true;
+        stage.classList.add('is-closing');
+        setTimeout(() => {
+          document.title = '__SPLASH_DONE__';
+          try { window.close(); } catch {}
+        }, 360);
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') finishSplash();
+      });
+      window.addEventListener('pointerdown', finishSplash);
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          stage.classList.add('is-reveal');
+        });
+      });
+
+      setTimeout(() => stage.classList.add('is-erase'), 2050);
+      setTimeout(() => stage.classList.add('is-logo'), 2500);
+      setTimeout(() => stage.classList.add('is-idle'), 3650);
+      setTimeout(finishSplash, 4250);
+    })();
+  </script>
+</body>
+</html>
